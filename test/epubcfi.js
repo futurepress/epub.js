@@ -61,6 +61,14 @@ describe('EpubCFI', function() {
 			assert.equal(new EpubCFI("epubcfi(/6/4[chap01ref]!/4[body01]/10[para05],/2/1:1,/3:4)").toString(), "epubcfi(/6/4[chap01ref]!/4[body01]/10[para05],/2/1:1,/3:4)", "output cfi string is same as input" );
 
 		});
+
+		it('parse a cfi with separators inside an id and write it back', function() {
+
+			assert.equal(new EpubCFI("epubcfi(/6/4[chap:1]!/4/10[fig:1]/2/1:3)").toString(), "epubcfi(/6/4[chap:1]!/4/10[fig:1]/2/1:3)", "id with a colon" );
+			assert.equal(new EpubCFI("epubcfi(/6/4!/4/10[a/b!c,d]/2/1:3)").toString(), "epubcfi(/6/4!/4/10[a/b!c,d]/2/1:3)", "id with other separators" );
+			assert.equal(new EpubCFI("epubcfi(/6/4!/4/10[a,b],/2/1:1,/3:4)").toString(), "epubcfi(/6/4!/4/10[a,b],/2/1:1,/3:4)", "range with a comma in an id" );
+
+		});
 	});
 
 	describe('#checkType()', function() {
@@ -372,6 +380,29 @@ describe('EpubCFI', function() {
 			assert.equal( newRange.endOffset, 27);
 
 			assert.equal( newRange.collapsed, false);
+
+		});
+
+		it('get a range from a cfi with a colon in an id', function() {
+			var doc = new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body><div id="fig:1"><p>One</p><p>Two words</p></div></body></html>', "application/xhtml+xml");
+			var text = doc.getElementsByTagName('p')[1].childNodes[0];
+			var ogRange = doc.createRange();
+			var cfi;
+			var newRange;
+
+			ogRange.setStart(text, 4);
+			ogRange.setEnd(text, 9);
+
+			cfi = new EpubCFI(ogRange, base).toString();
+
+			assert.equal( cfi, "epubcfi(/6/4[chap01ref]!/4/2[fig:1]/4,/1:4,/1:9)" );
+
+			newRange = new EpubCFI(cfi).toRange(doc);
+
+			assert.equal( newRange.startContainer, text);
+			assert.equal( newRange.startOffset, 4);
+			assert.equal( newRange.endContainer, text);
+			assert.equal( newRange.endOffset, 9);
 
 		});
 
